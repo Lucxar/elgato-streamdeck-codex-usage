@@ -1,0 +1,21 @@
+node_modules/
+.test-dist/
+com.wegastudios.codex-usage.sdPlugin/bin/
+com.wegastudios.codex-usage.sdPlugin/logs/
+*.streamDeckPlugin
+*.log
+.DS_Store
+_inspect.ps1
+_probe.ps1
+
+# Never publish local credentials or machine-specific Codex state.
+.env
+.env.*
+!.env.example
+.codex/
+auth.json
+credentials*.json
+*.key
+*.pem
+*.p12
+*.pfx

@@ -1,0 +1,17 @@
+# Defense in depth for release packaging. The plugin never needs credentials,
+# local Codex state, source maps, logs, or key material.
+.codex/
+.env
+.env.*
+auth.json
+credentials*.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.log
+*.map
+logs/
+node_modules/
+.DS_Store
+Thumbs.db

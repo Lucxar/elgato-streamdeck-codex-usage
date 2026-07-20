@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Usage — Status</title>
+<style>
+  :root {
+    color-scheme: dark light;
+    --fg: #eaeaea;
+    --muted: #a0a0a0;
+    --accent: #20b7a5;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --border: #3a3a3a;
+    --panel: #1f1f23;
+  }
+  body {
+    margin: 0;
+    padding: 12px 16px;
+    color: var(--fg);
+    background: transparent;
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  h2 {
+    margin: 16px 0 6px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  h2:first-child { margin-top: 0; }
+  .status, .notice {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--err); }
+  .dot.loading { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+  .status-msg { line-height: 1.3; }
+  .status-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  button {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--fg);
+    background: var(--panel);
+    cursor: pointer;
+    font-size: 12px;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button:disabled { cursor: default; opacity: 0.55; }
+  .notice { padding: 9px 10px; color: var(--muted); font-size: 11px; }
+  .notice p { margin: 0 0 7px; }
+  .notice p:last-child { margin-bottom: 0; }
+  code { color: var(--fg); font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<h2>Status</h2>
+<div class="status" role="status" aria-live="polite">
+  <div id="dot" class="dot loading"></div>
+  <div>
+    <div id="status-msg" class="status-msg">Connecting…</div>
+    <div id="status-meta" class="status-meta"></div>
+  </div>
+</div>
+<div class="row">
+  <button id="refresh-btn" type="button">Refresh now</button>
+</div>
+
+<h2>Codex CLI required</h2>
+<div class="notice">
+  <p>Install the Codex CLI in your standard location or make <code>codex</code> available on <code>PATH</code>, then sign in with ChatGPT.</p>
+  <p>Check with <code>codex --version</code> and <code>codex login status</code>.</p>
+  <p><a href="#" id="codex-link">Codex CLI installation guide</a></p>
+</div>
+
+<div class="footer">
+  The plugin starts a local <code>codex app-server</code> process and requests only rate-limit data. It never asks for or stores credentials. The app-server command is experimental, so a future Codex CLI update may require a plugin update.
+  <br><a href="#" id="help-link">Plugin help &amp; troubleshooting</a> · Not affiliated with OpenAI.
+</div>
+
+<script src="inspector.js"></script>
+</body>
+</html>

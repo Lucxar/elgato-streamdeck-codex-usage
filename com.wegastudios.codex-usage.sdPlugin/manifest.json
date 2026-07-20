@@ -1,0 +1,55 @@
+{
+  "Name": "Codex Usage",
+  "Version": "1.0.0.0",
+  "Author": "Wega Studios",
+  "URL": "https://github.com/Lucxar/elgato-streamdeck-codex-usage",
+  "Actions": [
+    {
+      "Name": "Usage Tracker",
+      "UUID": "com.wegastudios.codex-usage.tracker",
+      "Icon": "imgs/actions/tracker/icon",
+      "PropertyInspectorPath": "ui/inspector.html",
+      "Tooltip": "Show your Codex weekly usage limit on a Stream Deck + dial. Press or touch to refresh.",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "layouts/codex-usage.json",
+        "TriggerDescription": {
+          "Push": "Refresh now",
+          "Touch": "Refresh now"
+        }
+      },
+      "States": [
+        {
+          "Image": "imgs/actions/tracker/key",
+          "TitleAlignment": "middle"
+        }
+      ]
+    }
+  ],
+  "Category": "Codex Usage",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "CodePath": "bin/plugin.js",
+  "Description": "Displays your Codex weekly usage limit on a Stream Deck + rotary encoder. Uses the locally installed, signed-in Codex CLI through its experimental app-server interface. Does not read or store credentials. Not affiliated with OpenAI.",
+  "Icon": "imgs/plugin/marketplace",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.5"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "disabled"
+  },
+  "UUID": "com.wegastudios.codex-usage"
+}

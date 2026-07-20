@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "../.test-dist",
+    "sourceMap": false,
+    "inlineSources": false,
+    "declaration": false
+  },
+  "include": [
+    "../src/types.ts",
+    "../src/services/usage-api.ts",
+    "../src/ui/views.ts"
+  ]
+}
