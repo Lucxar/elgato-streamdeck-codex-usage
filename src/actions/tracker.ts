@@ -2,6 +2,8 @@ import streamDeck, {
   action,
   type DialAction,
   type DialDownEvent,
+  type DialRotateEvent,
+  type DidReceiveSettingsEvent,
   type FeedbackPayload,
   type PropertyInspectorDidAppearEvent,
   type SendToPluginEvent,
@@ -23,12 +25,15 @@ import {
   buildOkView,
   buildRefreshingView,
   buildStaleView,
+  normalizeUsageViewMode,
+  rotateUsageViewMode,
   type ViewPayload,
 } from "../ui/views.js";
-import type { ActionSettings } from "../types.js";
+import type { ActionSettings, UsageViewMode } from "../types.js";
 
 type Instance = {
   action: DialAction<ActionSettings>;
+  viewMode: UsageViewMode;
   unsubscribe: () => void;
 };
 
@@ -46,6 +51,7 @@ export class CodexUsageTracker extends SingletonAction<ActionSettings> {
 
     const instance: Instance = {
       action: ev.action,
+      viewMode: normalizeUsageViewMode(ev.payload.settings.viewMode),
       unsubscribe: () => undefined,
     };
     this.instances.set(ev.action.id, instance);
@@ -69,8 +75,43 @@ export class CodexUsageTracker extends SingletonAction<ActionSettings> {
     this.instances.delete(ev.action.id);
   }
 
-  // Rotation is intentionally ignored: Codex exposes only the weekly view
-  // requested by this action, so there is nothing to cycle through.
+  override async onDidReceiveSettings(
+    ev: DidReceiveSettingsEvent<ActionSettings>,
+  ): Promise<void> {
+    const instance = this.instances.get(ev.action.id);
+    if (instance === undefined) return;
+
+    const nextMode =
+      ev.payload.settings.viewMode === undefined
+        ? instance.viewMode
+        : normalizeUsageViewMode(ev.payload.settings.viewMode);
+    if (nextMode === instance.viewMode) return;
+    instance.viewMode = nextMode;
+    await this.renderInstance(instance, UsageService.getState());
+  }
+
+  override async onDialRotate(
+    ev: DialRotateEvent<ActionSettings>,
+  ): Promise<void> {
+    const instance = this.instances.get(ev.action.id);
+    if (instance === undefined) return;
+
+    const nextMode = rotateUsageViewMode(instance.viewMode, ev.payload.ticks);
+    if (nextMode === instance.viewMode) return;
+    instance.viewMode = nextMode;
+
+    try {
+      await instance.action.setSettings({
+        ...ev.payload.settings,
+        viewMode: nextMode,
+      });
+    } catch {
+      streamDeck.logger.warn("Could not persist Codex usage view mode");
+    }
+
+    if (this.instances.get(ev.action.id) !== instance) return;
+    await this.renderInstance(instance, UsageService.getState());
+  }
 
   override async onDialDown(ev: DialDownEvent<ActionSettings>): Promise<void> {
     await this.handleManualRefresh(ev.action.id);
@@ -111,12 +152,13 @@ export class CodexUsageTracker extends SingletonAction<ActionSettings> {
 
   private async renderInstance(instance: Instance, state: UsageState): Promise<void> {
     if (this.instances.get(instance.action.id) !== instance) return;
-    await renderState(instance.action, state);
+    await renderState(instance.action, instance.viewMode, state);
   }
 }
 
 async function renderState(
   dial: DialAction<ActionSettings>,
+  mode: UsageViewMode,
   state: UsageState,
 ): Promise<void> {
   let payload: ViewPayload;
@@ -125,11 +167,11 @@ async function renderState(
       payload = buildLoadingView();
       break;
     case "ok":
-      payload = buildOkView(state.snapshot.weekly);
+      payload = buildOkView(state.snapshot.weekly, mode);
       break;
     case "error":
       payload = state.lastSnapshot
-        ? buildStaleView(state.lastSnapshot.weekly)
+        ? buildStaleView(state.lastSnapshot.weekly, mode)
         : buildErrorView(errorViewKind(state.error));
       break;
   }

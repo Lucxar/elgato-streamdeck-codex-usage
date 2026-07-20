@@ -1,6 +1,6 @@
 {
   "Name": "Codex Usage",
-  "Version": "1.0.0.0",
+  "Version": "1.1.0.0",
   "Author": "Wega Studios",
   "URL": "https://github.com/Lucxar/elgato-streamdeck-codex-usage",
   "Actions": [
@@ -9,7 +9,7 @@
       "UUID": "com.wegastudios.codex-usage.tracker",
       "Icon": "imgs/actions/tracker/icon",
       "PropertyInspectorPath": "ui/inspector.html",
-      "Tooltip": "Show your Codex weekly usage limit on a Stream Deck + dial. Press or touch to refresh.",
+      "Tooltip": "Show your Codex weekly usage limit on a Stream Deck + dial. Rotate to switch between remaining and used; press or touch to refresh.",
       "Controllers": [
         "Encoder"
       ],
@@ -17,7 +17,8 @@
         "layout": "layouts/codex-usage.json",
         "TriggerDescription": {
           "Push": "Refresh now",
-          "Touch": "Refresh now"
+          "Touch": "Refresh now",
+          "Rotate": "Switch remaining / used"
         }
       },
       "States": [

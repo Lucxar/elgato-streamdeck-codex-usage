@@ -225,7 +225,7 @@ export class CodexAppServerClient {
           clientInfo: {
             name: "codex-usage-streamdeck",
             title: "Codex Usage for Stream Deck",
-            version: "1.0.0",
+            version: "1.1.0",
           },
           capabilities: {
             experimentalApi: false,

@@ -16,8 +16,13 @@ export type UsageSnapshot = {
   fetchedAt: number;
 };
 
-/** The action currently has no user-configurable or persisted settings. */
-export type ActionSettings = Record<string, never>;
+/** The two complementary weekly quota views available on the dial. */
+export type UsageViewMode = "remaining" | "used";
+
+/** Per-dial state persisted by Stream Deck. */
+export type ActionSettings = {
+  viewMode?: UsageViewMode;
+};
 
 /** Shape of the status payload sent to the Property Inspector. */
 export type StatusUpdate = {

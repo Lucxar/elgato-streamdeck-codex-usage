@@ -1,4 +1,4 @@
-import type { WeeklyLimit } from "../types.js";
+import type { UsageViewMode, WeeklyLimit } from "../types.js";
 
 /** Seven days, in the unit returned by the Codex app-server. */
 export const WEEKLY_WINDOW_MINUTES = 10_080;
@@ -72,20 +72,52 @@ export function selectWeeklyLimit(payload: unknown): WeeklyLimit | null {
   return null;
 }
 
-/** Builds the single successful dial view (remaining quota, not consumed). */
-export function buildOkView(limit: WeeklyLimit, nowMs = Date.now()): ViewPayload {
+/** Safely restores a persisted view mode, defaulting to the original view. */
+export function normalizeUsageViewMode(value: unknown): UsageViewMode {
+  return value === "used" ? "used" : "remaining";
+}
+
+/**
+ * Switches between the two complementary views once per rotation event.
+ * Stream Deck can coalesce several ticks into one event, so tick magnitude is
+ * deliberately ignored; either direction performs one predictable toggle.
+ */
+export function rotateUsageViewMode(
+  current: UsageViewMode,
+  ticks: number,
+): UsageViewMode {
+  if (!Number.isFinite(ticks) || ticks === 0) return current;
+  return current === "remaining" ? "used" : "remaining";
+}
+
+/** Builds the selected successful weekly quota view. */
+export function buildOkView(
+  limit: WeeklyLimit,
+  mode: UsageViewMode = "remaining",
+  nowMs = Date.now(),
+): ViewPayload {
   const remaining = Math.round(clampPercent(limit.remainingPercent));
+  const displayed = mode === "used" ? 100 - remaining : remaining;
   const reset = formatResetCountdown(limit.resetsAt, nowMs);
   return {
-    title: reset === "" ? "Weekly left" : `Weekly · ${reset}`,
-    value: `${remaining}% left`,
-    indicator: remaining,
+    title:
+      reset === ""
+        ? mode === "used"
+          ? "Weekly used"
+          : "Weekly left"
+        : `Weekly · ${reset}`,
+    value: `${displayed}% ${mode === "used" ? "used" : "left"}`,
+    indicator: displayed,
   };
 }
 
 /** Keeps the last known value visible during a transient refresh failure. */
-export function buildStaleView(limit: WeeklyLimit, nowMs = Date.now()): ViewPayload {
-  const view = buildOkView(limit, nowMs);
+export function buildStaleView(
+  limit: WeeklyLimit,
+  mode: UsageViewMode = "remaining",
+  nowMs = Date.now(),
+): ViewPayload {
+  const view = buildOkView(limit, mode, nowMs);
   const reset = formatResetCountdown(limit.resetsAt, nowMs);
   return {
     ...view,
