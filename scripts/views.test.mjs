@@ -8,6 +8,8 @@ import {
   buildOkView,
   buildStaleView,
   formatResetCountdown,
+  normalizeUsageViewMode,
+  rotateUsageViewMode,
   selectWeeklyLimit,
 } from "../.test-dist/src/ui/views.js";
 import {
@@ -114,29 +116,99 @@ test("normalizes percentage edges and malformed input safely", () => {
     }),
     null,
   );
+  for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.equal(
+      selectWeeklyLimit({
+        rateLimits: {
+          primary: window(invalid, WEEKLY_WINDOW_MINUTES),
+        },
+      }),
+      null,
+    );
+  }
 });
 
-test("view displays remaining percentage and a deterministic reset countdown", () => {
+test("views display complementary remaining and used percentages", () => {
   const nowMs = 1_700_000_000_000;
   const limit = {
-    usedPercent: 24.6,
-    remainingPercent: 75.4,
+    usedPercent: 17,
+    remainingPercent: 83,
     windowDurationMins: WEEKLY_WINDOW_MINUTES,
     resetsAt: nowMs / 1000 + 2 * 86_400 + 3 * 3_600,
   };
 
-  assert.deepEqual(buildOkView(limit, nowMs), {
+  assert.deepEqual(buildOkView(limit, "remaining", nowMs), {
     title: "Weekly · 2d 3h",
-    value: "75% left",
-    indicator: 75,
+    value: "83% left",
+    indicator: 83,
   });
-  assert.deepEqual(buildStaleView(limit, nowMs), {
+  assert.deepEqual(buildOkView(limit, "used", nowMs), {
+    title: "Weekly · 2d 3h",
+    value: "17% used",
+    indicator: 17,
+  });
+  assert.deepEqual(buildStaleView(limit, "used", nowMs), {
     title: "Stale · 2d 3h",
-    value: "75% left",
-    indicator: 75,
+    value: "17% used",
+    indicator: 17,
   });
   assert.equal(formatResetCountdown(nowMs / 1000, nowMs), "now");
   assert.equal(formatResetCountdown(null, nowMs), "");
+});
+
+test("used view is the exact complement of the rounded remaining view", () => {
+  const limit = {
+    usedPercent: 24.5,
+    remainingPercent: 75.5,
+    windowDurationMins: WEEKLY_WINDOW_MINUTES,
+    resetsAt: null,
+  };
+
+  assert.deepEqual(buildOkView(limit, "remaining"), {
+    title: "Weekly left",
+    value: "76% left",
+    indicator: 76,
+  });
+  assert.deepEqual(buildOkView(limit, "used"), {
+    title: "Weekly used",
+    value: "24% used",
+    indicator: 24,
+  });
+});
+
+test("remaining and used views stay complementary at zero and one hundred", () => {
+  const noneUsed = selectWeeklyLimit({
+    rateLimits: { primary: window(0, WEEKLY_WINDOW_MINUTES, null) },
+  });
+  const allUsed = selectWeeklyLimit({
+    rateLimits: { primary: window(100, WEEKLY_WINDOW_MINUTES, null) },
+  });
+  assert.ok(noneUsed);
+  assert.ok(allUsed);
+
+  assert.equal(buildOkView(noneUsed).value, "100% left");
+  assert.equal(buildOkView(noneUsed).indicator, 100);
+  assert.equal(buildOkView(noneUsed, "used").value, "0% used");
+  assert.equal(buildOkView(noneUsed, "used").indicator, 0);
+
+  assert.equal(buildOkView(allUsed).value, "0% left");
+  assert.equal(buildOkView(allUsed).indicator, 0);
+  assert.equal(buildOkView(allUsed, "used").value, "100% used");
+  assert.equal(buildOkView(allUsed, "used").indicator, 100);
+});
+
+test("any non-zero dial rotation toggles the view exactly once", () => {
+  assert.equal(rotateUsageViewMode("remaining", 1), "used");
+  assert.equal(rotateUsageViewMode("remaining", -1), "used");
+  assert.equal(rotateUsageViewMode("used", 7), "remaining");
+  assert.equal(rotateUsageViewMode("used", -7), "remaining");
+  assert.equal(rotateUsageViewMode("remaining", 0), "remaining");
+  assert.equal(rotateUsageViewMode("used", Number.NaN), "used");
+  assert.equal(rotateUsageViewMode("used", Number.POSITIVE_INFINITY), "used");
+  assert.equal(normalizeUsageViewMode("used"), "used");
+  assert.equal(normalizeUsageViewMode("remaining"), "remaining");
+  assert.equal(normalizeUsageViewMode("unexpected"), "remaining");
+  assert.equal(normalizeUsageViewMode(undefined), "remaining");
 });
 
 test("loading and friendly error views never expose raw error payloads", () => {

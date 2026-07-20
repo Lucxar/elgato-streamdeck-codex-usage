@@ -8,10 +8,10 @@ the ChatGPT account already signed in through the local Codex CLI.
 
 ## Features
 
-- Weekly Codex allowance remaining and reset time on a Stream Deck + dial
+- Weekly Codex allowance remaining or used, plus reset time, on a Stream Deck + dial
+- Rotate the dial to switch between the complementary **Left** and **Used** views
 - Press the dial or touch the display to refresh immediately
 - Automatic refresh every five minutes
-- No view switching: rotating the dial intentionally does nothing
 - No token, API key, or credentials configuration in the plugin
 
 ## Requirements
@@ -71,11 +71,12 @@ npm run package
 | --- | --- |
 | Press dial | Refresh now |
 | Touch display | Refresh now |
-| Rotate dial | No action |
+| Rotate dial | Switch between weekly percentage left and used |
 
-The display shows the percentage of the weekly allowance remaining, a progress
-bar, and the time until reset when Codex provides it. The plugin refreshes in the
-background every five minutes.
+The display shows either the percentage of the weekly allowance remaining or
+the complementary percentage already used, a matching progress bar, and the
+time until reset when Codex provides it. The selected view is remembered per
+dial. The plugin refreshes in the background every five minutes.
 
 The Property Inspector contains status, a manual refresh button, and Codex CLI
 installation guidance. It intentionally has no credentials or token field.
