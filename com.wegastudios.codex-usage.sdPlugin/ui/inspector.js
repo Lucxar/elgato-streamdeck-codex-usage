@@ -84,9 +84,23 @@
     els.statusMsg.textContent = status.message ?? "—";
     els.refreshBtn.disabled = status.kind === "loading";
 
-    const updatedAt = status.lastFetchAt ?? status.lastUpdatedAt;
-    els.statusMeta.textContent = updatedAt
-      ? `Last refresh: ${new Date(updatedAt).toLocaleTimeString()}`
-      : "";
+    const meta = [];
+    const lastSuccessAt = status.lastFetchAt ?? status.lastUpdatedAt;
+    if (lastSuccessAt) {
+      meta.push(`Last success: ${new Date(lastSuccessAt).toLocaleTimeString()}`);
+    }
+    if (
+      status.lastAttemptAt &&
+      (!lastSuccessAt || status.lastAttemptAt - lastSuccessAt > 1_000)
+    ) {
+      meta.push(`Last attempt: ${new Date(status.lastAttemptAt).toLocaleTimeString()}`);
+    }
+    if (status.consecutiveFailures > 0) {
+      meta.push(`Failed attempts: ${status.consecutiveFailures}`);
+    }
+    if (status.appServerStarts > 0) {
+      meta.push(`Helper sessions: ${status.appServerStarts}`);
+    }
+    els.statusMeta.textContent = meta.join(" · ");
   }
 })();

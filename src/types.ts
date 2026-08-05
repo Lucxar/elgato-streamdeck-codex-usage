@@ -30,4 +30,10 @@ export type StatusUpdate = {
   message: string;
   /** ms since epoch of the most recent successful refresh, or null. */
   lastFetchAt: number | null;
+  /** ms since epoch of the most recent refresh attempt, or null. */
+  lastAttemptAt: number | null;
+  /** Number of final refresh failures since the most recent success. */
+  consecutiveFailures: number;
+  /** Number of isolated Codex app-server sessions started in this plugin run. */
+  appServerStarts: number;
 };

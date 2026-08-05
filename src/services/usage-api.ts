@@ -17,6 +17,7 @@ import { createInterface, type Interface as ReadlineInterface } from "node:readl
 
 const INITIALIZE_TIMEOUT_MS = 10_000;
 const READ_TIMEOUT_MS = 20_000;
+const READ_ATTEMPTS = 2;
 const MAX_JSONL_LINE_LENGTH = 2 * 1024 * 1024;
 
 type JsonRecord = Record<string, unknown>;
@@ -124,8 +125,14 @@ export class CodexAppServerClient {
   private pending = new Map<string, PendingRequest>();
   private rateLimitsUpdatedHandler: (() => void) | null = null;
   private lifecycleGeneration = 0;
+  private readGeneration = 0;
+  private sessionStartCount = 0;
+  private lastReadAttemptCount = 0;
 
-  constructor() {
+  constructor(
+    private readonly commandResolver: () => Promise<ResolvedCommand> =
+      resolveCodexCommand,
+  ) {
     // Best effort for normal host shutdown. The normal lifecycle is driven by
     // UsageService subscriptions and stops the child as soon as no dial uses it.
     process.once("exit", () => this.stop());
@@ -136,11 +143,61 @@ export class CodexAppServerClient {
   }
 
   async readRateLimits(): Promise<unknown> {
-    await this.ensureStarted();
-    return this.request("account/rateLimits/read", undefined, READ_TIMEOUT_MS);
+    const readGeneration = ++this.readGeneration;
+    this.lastReadAttemptCount = 0;
+    let lastError: Error = new CodexAppServerUnavailableError();
+
+    for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt += 1) {
+      if (readGeneration !== this.readGeneration) {
+        throw new CodexAppServerUnavailableError();
+      }
+      // Codex owns and refreshes the login state. A long-lived app-server can
+      // retain an invalidated session when another Codex process rotates it,
+      // so every read starts a fresh official helper. The plugin never needs
+      // to inspect an auth file or receive a credential itself.
+      this.stopSession();
+      this.lastReadAttemptCount = attempt;
+      try {
+        await this.ensureStarted();
+        const result = await this.request(
+          "account/rateLimits/read",
+          undefined,
+          READ_TIMEOUT_MS,
+        );
+        if (readGeneration !== this.readGeneration) {
+          throw new CodexAppServerUnavailableError();
+        }
+        return result;
+      } catch (error) {
+        if (readGeneration !== this.readGeneration) {
+          throw new CodexAppServerUnavailableError();
+        }
+        lastError =
+          error instanceof Error ? error : new CodexAppServerUnavailableError();
+      }
+    }
+
+    // Never leave a failed helper marked ready for the next poll.
+    if (readGeneration === this.readGeneration) this.stopSession();
+    throw lastError;
+  }
+
+  getSessionStartCount(): number {
+    return this.sessionStartCount;
+  }
+
+  getLastReadAttemptCount(): number {
+    return this.lastReadAttemptCount;
   }
 
   stop(): void {
+    // Public stop is terminal for every read already in progress. A later read
+    // gets its own generation and cannot be disrupted by an abandoned retry.
+    this.readGeneration += 1;
+    this.stopSession();
+  }
+
+  private stopSession(): void {
     this.lifecycleGeneration += 1;
     const child = this.child;
     this.child = null;
@@ -182,7 +239,7 @@ export class CodexAppServerClient {
   }
 
   private async startProcess(generation: number): Promise<void> {
-    const command = await resolveCodexCommand();
+    const command = await this.commandResolver();
     // stop() may have been called while command discovery was in progress.
     // Never spawn a late/orphaned helper after the final dial disappeared.
     if (generation !== this.lifecycleGeneration) {
@@ -200,6 +257,7 @@ export class CodexAppServerClient {
     }
 
     this.child = child;
+    this.sessionStartCount += 1;
 
     // Never log or retain app-server stderr: future CLI versions may include
     // account-related diagnostics there. Draining prevents pipe backpressure.
@@ -225,7 +283,7 @@ export class CodexAppServerClient {
           clientInfo: {
             name: "codex-usage-streamdeck",
             title: "Codex Usage for Stream Deck",
-            version: "1.1.0",
+            version: "1.1.1",
           },
           capabilities: {
             experimentalApi: false,
@@ -241,7 +299,9 @@ export class CodexAppServerClient {
       this.writeMessage({ method: "initialized" });
       this.ready = true;
     } catch (error) {
-      this.stop();
+      // A newer read may already own a different child. Never let teardown
+      // from an abandoned initialization terminate that replacement session.
+      if (this.child === child) this.stopSession();
       throw error;
     }
   }
@@ -370,7 +430,7 @@ export class CodexAppServerClient {
   private failProtocol(child: ChildProcessWithoutNullStreams): void {
     if (this.child !== child) return;
     this.rejectPending(new CodexAppServerUnavailableError());
-    this.stop();
+    this.stopSession();
   }
 
   private handleProcessEnd(child: ChildProcessWithoutNullStreams): void {
