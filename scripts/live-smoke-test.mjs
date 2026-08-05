@@ -9,11 +9,17 @@ import { selectWeeklyLimit } from "../.test-dist/src/ui/views.js";
 const client = new CodexAppServerClient();
 
 try {
-  const response = await client.readRateLimits();
-  if (selectWeeklyLimit(response) === null) {
-    throw new Error("Codex did not return a weekly rate-limit window");
+  // Two reads exercise the session recycle that keeps a long-running Stream
+  // Deck process in sync after another Codex process refreshes the login.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await client.readRateLimits();
+    if (selectWeeklyLimit(response) === null) {
+      throw new Error("Codex did not return a weekly rate-limit window");
+    }
   }
-  console.log("Live check passed: a Codex weekly window is available (values withheld).");
+  console.log(
+    "Live check passed: two isolated Codex reads returned a weekly window (values withheld).",
+  );
 } catch (error) {
   const safeName = error instanceof Error ? error.name : "Error";
   console.error(`Live check failed: ${safeName}`);

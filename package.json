@@ -1,6 +1,6 @@
 {
   "name": "elgato-streamdeck-codex-usage",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Stream Deck + plugin that displays your Codex weekly usage limit on a rotary encoder.",
   "main": "com.wegastudios.codex-usage.sdPlugin/bin/plugin.js",
   "type": "module",
@@ -18,7 +18,7 @@
   "scripts": {
     "build": "rollup -c",
     "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.wegastudios.codex-usage\"",
-    "package": "npm run build && streamdeck pack com.wegastudios.codex-usage.sdPlugin",
+    "package": "npm run build && streamdeck pack --force com.wegastudios.codex-usage.sdPlugin",
     "validate": "streamdeck validate com.wegastudios.codex-usage.sdPlugin",
     "test": "node scripts/smoke-test.mjs",
     "smoke": "npm test && node scripts/live-smoke-test.mjs"

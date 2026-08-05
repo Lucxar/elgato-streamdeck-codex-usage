@@ -1,6 +1,6 @@
 # Privacy Policy — Codex Usage
 
-_Last updated: 2026-07-20_
+_Last updated: 2026-08-05_
 
 ## Summary
 
@@ -18,6 +18,8 @@ Stream Deck app → Codex Usage plugin → local codex app-server → OpenAI
 
 - The plugin starts `codex app-server` locally and communicates with it over
   the process's standard input and output. It does not open a network listener.
+- Each refresh uses a fresh private app-server session so the official Codex
+  CLI reloads its current login state. A failed read is retried once.
 - The plugin requests only rate-limit data and uses the weekly percentage
   remaining and reset time to update the encoder display.
 - The official Codex CLI process uses the sign-in you already configured and
@@ -65,9 +67,10 @@ Elgato's policies.
   identifiers.
 - Stream Deck may retain normal action placement and plugin configuration as
   part of its own local application data.
-- Local diagnostic logs may contain operational error text, but the plugin does
-  not log tokens, credentials, auth-file contents, account identifiers, raw
-  app-server messages, or credential paths.
+- Local diagnostics contain only fixed operational status categories,
+  timestamps, retry/failure counts, and helper-session counts. The plugin does
+  not log raw error text, tokens, credentials, auth-file contents, account
+  identifiers, raw app-server messages, or credential paths.
 
 ## Uninstalling
 

@@ -12,6 +12,8 @@ the ChatGPT account already signed in through the local Codex CLI.
 - Rotate the dial to switch between the complementary **Left** and **Used** views
 - Press the dial or touch the display to refresh immediately
 - Automatic refresh every five minutes
+- Fresh private Codex app-server session for every refresh, preventing stale
+  login state when Codex is also open elsewhere
 - No token, API key, or credentials configuration in the plugin
 
 ## Requirements
@@ -83,10 +85,15 @@ installation guidance. It intentionally has no credentials or token field.
 
 ## How it works
 
-1. The plugin starts the locally installed `codex app-server` process using its
-   standard JSONL-over-stdio transport.
+1. Before each refresh, the plugin starts a fresh locally installed
+   `codex app-server` process using its standard JSONL-over-stdio transport.
 2. It sends a read-only request for the current rate limits.
 3. It renders only the weekly limit on the encoder display.
+
+The previous helper is closed before the next refresh, which makes the
+official Codex CLI reload its own current login state. A failed read is retried
+once with another clean helper. The plugin still never reads an auth file or
+receives a credential.
 
 The plugin does **not** read `~/.codex/auth.json`, environment tokens, API keys,
 browser cookies, or account credentials. Token/key environment variables are
@@ -127,6 +134,16 @@ check this repository for a compatible release.
 - Confirm that Codex CLI is signed in with ChatGPT rather than an API key.
 - Update Codex CLI and this plugin to compatible versions.
 - The app-server interface is experimental; see the compatibility notice above.
+
+### The percentage stays stale while Codex is open
+
+- Install version 1.1.1 or newer. It isolates every refresh in a fresh Codex
+  app-server session so a login refresh in another Codex process cannot leave
+  Stream Deck on an invalidated session.
+- Press the dial once after updating to request an immediate refresh.
+- Open the Property Inspector to see the last attempt, last success, failure
+  count, and helper-session count. These diagnostics contain no account or
+  credential values.
 
 ### The action does not appear
 

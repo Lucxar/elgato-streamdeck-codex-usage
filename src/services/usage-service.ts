@@ -1,3 +1,5 @@
+import streamDeck from "@elgato/streamdeck";
+
 import {
   CodexAppServerClient,
   CodexAppServerRequestError,
@@ -42,6 +44,7 @@ class UsageServiceImpl {
   private state: UsageState = { kind: "loading" };
   private lastAttemptAt = 0;
   private lastFetchAt = 0;
+  private consecutiveFailures = 0;
   private generation = 0;
 
   constructor() {
@@ -80,20 +83,30 @@ class UsageServiceImpl {
 
   getStatus(): StatusUpdate {
     const lastFetchAt = this.lastFetchAt > 0 ? this.lastFetchAt : null;
+    const diagnostics = {
+      lastFetchAt,
+      lastAttemptAt: this.lastAttemptAt > 0 ? this.lastAttemptAt : null,
+      consecutiveFailures: this.consecutiveFailures,
+      appServerStarts: this.client.getSessionStartCount(),
+    };
     switch (this.state.kind) {
       case "loading":
-        return { kind: "loading", message: "Loading Codex limits...", lastFetchAt };
+        return {
+          kind: "loading",
+          message: "Loading Codex limits...",
+          ...diagnostics,
+        };
       case "ok":
         return {
           kind: "ok",
           message: `Connected - refreshed ${formatAgo(this.state.snapshot.fetchedAt)}`,
-          lastFetchAt,
+          ...diagnostics,
         };
       case "error":
         return {
           kind: "error",
           message: friendlyErrorMessage(this.state.error),
-          lastFetchAt,
+          ...diagnostics,
         };
     }
   }
@@ -118,6 +131,7 @@ class UsageServiceImpl {
     this.state = { kind: "loading" };
     this.lastAttemptAt = 0;
     this.lastFetchAt = 0;
+    this.consecutiveFailures = 0;
   }
 
   private runFetch(): Promise<void> {
@@ -141,9 +155,25 @@ class UsageServiceImpl {
 
       const fetchedAt = Date.now();
       this.lastFetchAt = fetchedAt;
+      const recovered =
+        this.consecutiveFailures > 0 || this.client.getLastReadAttemptCount() > 1;
+      this.consecutiveFailures = 0;
+      if (recovered) {
+        streamDeck.logger.info(
+          "Codex usage refresh recovered with a fresh app-server session",
+        );
+      } else {
+        streamDeck.logger.debug("Codex usage refresh succeeded");
+      }
       this.setState({ kind: "ok", snapshot: { weekly, fetchedAt } });
     } catch (error) {
       if (generation !== this.generation || this.subscribers.size === 0) return;
+      const normalizedError =
+        error instanceof Error ? error : new CodexAppServerUnavailableError();
+      this.consecutiveFailures += 1;
+      streamDeck.logger.warn(
+        `Codex usage refresh failed (${errorViewKind(normalizedError)}); consecutive failures: ${this.consecutiveFailures}`,
+      );
       const previous =
         this.state.kind === "ok"
           ? this.state.snapshot
@@ -152,7 +182,7 @@ class UsageServiceImpl {
             : null;
       this.setState({
         kind: "error",
-        error: error instanceof Error ? error : new CodexAppServerUnavailableError(),
+        error: normalizedError,
         lastSnapshot: previous,
       });
     }

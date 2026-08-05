@@ -8,10 +8,13 @@ import { fileURLToPath } from "node:url";
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const tsc = join(projectRoot, "node_modules", "typescript", "bin", "tsc");
 const config = join(projectRoot, "scripts", "tsconfig.test.json");
-const tests = join(projectRoot, "scripts", "views.test.mjs");
+const tests = [
+  join(projectRoot, "scripts", "views.test.mjs"),
+  join(projectRoot, "scripts", "app-server-client.test.mjs"),
+];
 
 run(process.execPath, [tsc, "-p", config]);
-run(process.execPath, ["--test", tests]);
+run(process.execPath, ["--test", ...tests]);
 
 function run(executable, args) {
   const result = spawnSync(executable, args, {
